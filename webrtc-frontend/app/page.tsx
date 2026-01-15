@@ -1,11 +1,13 @@
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
+import { useSocket } from "@/context/SocketContext";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 export default function Home() {
-  const { user, users, logout, onCall, isLoading, isInitialized } = useAuth();
+  const { user, logout, isLoading, isInitialized } = useAuth();
+  const { onlineUsers, handleCall } = useSocket();
   const router = useRouter();
 
   // Redirect to login if not authenticated
@@ -68,7 +70,7 @@ export default function Home() {
       <div className="w-full max-w-2xl">
         <h2 className="text-2xl font-semibold mb-6 text-gray-200">Online Users</h2>
         <div className="space-y-3">
-          {users
+          {onlineUsers
             .filter((u) => u.username !== user.username)
             .map((u, index) => (
               <div
@@ -83,7 +85,7 @@ export default function Home() {
                 </div>
                 <button
                   disabled={!u.online}
-                  onClick={() => onCall(u)}
+                  onClick={() => handleCall(u)}
                   className={`px-5 py-2 rounded-lg font-semibold transition-all duration-200 ${u.online
                     ? "bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:shadow-lg hover:scale-105"
                     : "bg-gray-700 text-gray-500 cursor-not-allowed"
@@ -94,7 +96,7 @@ export default function Home() {
               </div>
             ))}
         </div>
-        {users.filter((u) => u.username !== user.username).length === 0 && (
+        {onlineUsers.filter((u) => u.username !== user.username).length === 0 && (
           <div className="text-center p-8 bg-gray-800 rounded-lg border border-gray-700">
             <p className="text-gray-400 text-lg">No other users online.</p>
           </div>
@@ -103,3 +105,4 @@ export default function Home() {
     </div>
   );
 }
+

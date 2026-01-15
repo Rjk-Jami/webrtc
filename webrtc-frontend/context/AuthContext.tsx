@@ -7,7 +7,6 @@ import {
     useState,
     ReactNode,
 } from "react";
-import { socket } from "@/lib/socket";
 import api from "@/lib/axios";
 
 interface User {
@@ -18,10 +17,8 @@ interface User {
 
 interface AuthContextType {
     user: User | null;
-    users: User[];
     login: (username: string, password?: string) => Promise<void>;
     logout: () => Promise<void>;
-    onCall: (targetUser: User) => void;
     isLoading: boolean;
     isInitialized: boolean;
 }
@@ -30,7 +27,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
-    const [users, setUsers] = useState<User[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [isInitialized, setIsInitialized] = useState(false);
 
@@ -41,24 +37,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             try {
                 const parsedUser = JSON.parse(savedUser);
                 setUser(parsedUser);
-                socket.auth = { username: parsedUser.username };
-                socket.connect();
             } catch (error) {
                 console.error("Failed to parse saved user:", error);
                 localStorage.removeItem("user");
             }
         }
         setIsInitialized(true);
-
-        function onUsers(value: User[]) {
-            setUsers(value);
-        }
-
-        socket.on("users", onUsers);
-
-        return () => {
-            socket.off("users", onUsers);
-        };
     }, []);
 
     const login = async (username: string, password?: string) => {
@@ -74,9 +58,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
             // Save to localStorage
             localStorage.setItem("user", JSON.stringify(data));
-
-            socket.auth = { username: data.username };
-            socket.connect();
         } catch (error: any) {
             console.error("Login error:", error.response?.data || error.message);
         } finally {
@@ -99,21 +80,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             // Clean up regardless of API call success
             localStorage.removeItem("user");
             setUser(null);
-            socket.disconnect();
             setIsLoading(false);
         }
     };
 
-    const onCall = (targetUser: User) => {
-        window.open(
-            `/call?username=${targetUser.username}`,
-            "CallWindow",
-            "width=800,height=600,menubar=no,toolbar=no,location=no,status=no"
-        );
-    };
-
     return (
-        <AuthContext.Provider value={{ user, users, login, logout, onCall, isLoading, isInitialized }}>
+        <AuthContext.Provider value={{ user, login, logout, isLoading, isInitialized }}>
             {children}
         </AuthContext.Provider>
     );
